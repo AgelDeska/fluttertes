@@ -9,6 +9,7 @@ import 'data/remote/food_remote_datasource.dart';
 import 'data/remote/history_remote_datasource.dart';
 import 'data/remote/user_remote_datasource.dart';
 import 'data/remote/statistics_remote_datasource.dart';
+import 'data/remote/akg_remote_datasource.dart';
 import 'data/local/preferences/session_prefs.dart';
 
 // Repositories
@@ -17,9 +18,11 @@ import 'data/repositories/food_repository_impl.dart';
 import 'data/repositories/history_repository_impl.dart';
 import 'data/repositories/user_repository_impl.dart';
 import 'data/repositories/ml_repository_impl.dart';
+import 'data/repositories/akg_repository_impl.dart';
 
 // Domain repositories (abstract)
 import 'domain/repositories/auth_repository.dart';
+import 'domain/repositories/akg_repository.dart';
 import 'domain/repositories/food_repository.dart';
 import 'domain/repositories/history_repository.dart';
 import 'domain/repositories/user_repository.dart';
@@ -32,6 +35,7 @@ import 'domain/usecases/auth/logout_usecase.dart';
 import 'domain/usecases/ml/load_model_usecase.dart';
 import 'domain/usecases/ml/classify_food_usecase.dart';
 import 'domain/usecases/nutrition/estimate_calories_usecase.dart';
+import 'domain/usecases/nutrition/get_akg_usecase.dart';
 import 'domain/usecases/nutrition/get_recommendation_usecase.dart';
 import 'domain/usecases/history/save_consumption_usecase.dart';
 import 'domain/usecases/history/get_history_usecase.dart';
@@ -85,13 +89,20 @@ Future<void> setupInjection() async {
     StatisticsRemoteDataSource(getIt<Dio>()),
   );
 
+  getIt.registerSingleton<AkgRemoteDataSource>(
+    AkgRemoteDataSource(getIt<Dio>()),
+  );
+
   // Repositories
   getIt.registerSingleton<AuthRepository>(
     AuthRepositoryImpl(getIt<AuthRemoteDataSource>()),
   );
 
   getIt.registerSingleton<FoodRepository>(
-    FoodRepositoryImpl(getIt<FoodRemoteDataSource>()),
+    FoodRepositoryImpl(
+      getIt<FoodRemoteDataSource>(),
+      getIt<StatisticsRemoteDataSource>(),
+    ),
   );
 
   getIt.registerSingleton<HistoryRepository>(
@@ -100,6 +111,10 @@ Future<void> setupInjection() async {
 
   getIt.registerSingleton<UserRepository>(
     UserRepositoryImpl(getIt<UserRemoteDataSource>()),
+  );
+
+  getIt.registerSingleton<AkgRepository>(
+    AkgRepositoryImpl(getIt<AkgRemoteDataSource>()),
   );
 
   getIt.registerSingleton<MLRepository>(
@@ -131,8 +146,12 @@ Future<void> setupInjection() async {
     EstimateCaloriesUseCase(getIt<FoodRepository>()),
   );
 
+  getIt.registerSingleton<GetAkgUseCase>(
+    GetAkgUseCase(getIt<AkgRepository>()),
+  );
+
   getIt.registerSingleton<GetRecommendationUseCase>(
-    GetRecommendationUseCase(getIt<UserRepository>()),
+    GetRecommendationUseCase(getIt<UserRepository>(), getIt<AkgRepository>()),
   );
 
   getIt.registerSingleton<SaveConsumptionUseCase>(

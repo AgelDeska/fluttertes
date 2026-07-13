@@ -1,36 +1,37 @@
-<header class="topbar d-flex align-items-center justify-content-between gap-3">
+<header class="topbar d-flex align-items-center justify-content-between">
 
-    {{-- Left: Page breadcrumb / title --}}
-    <div class="d-flex align-items-center gap-2">
-        <span class="topbar-page-title">@yield('page_title', 'Dashboard')</span>
+    {{-- Sisi Kiri: Judul Halaman Dinamis --}}
+    <div class="topbar-page-title">
+        @yield('page_title', 'Ringkasan Dashboard')
     </div>
 
-    {{-- Right: Actions --}}
-    <div class="d-flex align-items-center gap-2">
+    {{-- Sisi Kanan: Pencarian, Notifikasi & Profil --}}
+    <div class="d-flex align-items-center gap-3">
 
-        {{-- Search --}}
-        <div class="topbar-search d-flex align-items-center gap-2">
+        {{-- Fitur Pencarian Cepat --}}
+        <div class="topbar-search d-flex align-items-center gap-2 d-none d-sm-flex">
             <i class="bi bi-search topbar-search-icon"></i>
-            <input type="search" class="topbar-search-input" placeholder="Search...">
+            <input type="search" class="topbar-search-input" placeholder="Cari parameter data...">
         </div>
 
-        {{-- Notification --}}
-        <div class="topbar-icon-btn position-relative">
-            <i class="bi bi-bell"></i>
+        {{-- Pusat Notifikasi Sistem --}}
+        <div class="position-relative">
+            <button class="topbar-icon-btn">
+                <i class="bi bi-bell"></i>
+            </button>
             <span class="notif-dot"></span>
         </div>
 
-        {{-- Divider --}}
         <div class="topbar-divider"></div>
 
-        {{-- Avatar --}}
+        {{-- Foto / Profil Informasi --}}
         <div class="d-flex align-items-center gap-2">
             <div class="topbar-avatar">
                 {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
             </div>
-            <div class="topbar-user-info d-none d-md-block">
+            <div class="d-none d-md-block">
                 <div class="topbar-user-name">{{ Auth::user()->name ?? 'Admin' }}</div>
-                <div class="topbar-user-role">Administrator</div>
+                <div class="topbar-user-role">Super Admin</div>
             </div>
         </div>
 

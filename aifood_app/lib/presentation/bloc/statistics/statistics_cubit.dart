@@ -7,10 +7,12 @@ class StatisticsCubit extends Cubit<StatisticsState> {
 
   StatisticsCubit(this._getStatisticsUseCase) : super(const StatisticsInitial());
 
-  Future<void> getStatistics() async {
-    final _ = _getStatisticsUseCase;
+  Future<void> getStatistics({String? period}) async {
     emit(const StatisticsLoading());
-    // TODO: Implement with actual use case call
-    emit(const StatisticsLoaded({}));
+    final result = await _getStatisticsUseCase(period: period);
+    result.fold(
+      (failure) => emit(StatisticsError(failure.message)),
+      (stats) => emit(StatisticsLoaded(stats)),
+    );
   }
 }

@@ -13,16 +13,20 @@ class NutritionCubit extends Cubit<NutritionState> {
   ) : super(const NutritionInitial());
 
   Future<void> estimateCalories(int foodId, double portionGrams) async {
-    final _ = _estimateCaloriesUseCase;
     emit(const NutritionLoading());
-    // TODO: Implement with actual use case call
-    emit(const NutritionSuccess({}));
+    final result = await _estimateCaloriesUseCase(foodId, portionGrams);
+    result.fold(
+      (failure) => emit(NutritionError(failure.message)),
+      (nutritionData) => emit(NutritionSuccess(nutritionData)),
+    );
   }
 
   Future<void> getRecommendation() async {
-    final _ = _getRecommendationUseCase;
     emit(const NutritionLoading());
-    // TODO: Implement with actual use case call
-    emit(const NutritionSuccess({}));
+    final result = await _getRecommendationUseCase();
+    result.fold(
+      (failure) => emit(NutritionError(failure.message)),
+      (recommendationData) => emit(NutritionSuccess(recommendationData)),
+    );
   }
 }

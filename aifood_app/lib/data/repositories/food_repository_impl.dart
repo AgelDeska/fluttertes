@@ -4,11 +4,16 @@ import '../../domain/entities/food_item.dart';
 import '../../domain/repositories/food_repository.dart';
 import '../models/food_model.dart';
 import '../remote/food_remote_datasource.dart';
+import '../remote/statistics_remote_datasource.dart';
 
 class FoodRepositoryImpl implements FoodRepository {
   final FoodRemoteDataSource _remoteDataSource;
+  final StatisticsRemoteDataSource _statisticsRemoteDataSource;
 
-  FoodRepositoryImpl(this._remoteDataSource);
+  FoodRepositoryImpl(
+    this._remoteDataSource,
+    this._statisticsRemoteDataSource,
+  );
 
   @override
   Future<Either<Failure, List<FoodItem>>> searchFood(String query) async {
@@ -35,6 +40,16 @@ class FoodRepositoryImpl implements FoodRepository {
     try {
       final food = await _remoteDataSource.getFoodById(id);
       return Right(_mapModelToEntity(food));
+    } catch (e) {
+      return Left(NetworkFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> getStatistics({String? period}) async {
+    try {
+      final stats = await _statisticsRemoteDataSource.getStatistics(period: period);
+      return Right(stats);
     } catch (e) {
       return Left(NetworkFailure(e.toString()));
     }

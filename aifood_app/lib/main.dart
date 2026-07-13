@@ -8,11 +8,17 @@ import 'presentation/bloc/auth/auth_cubit.dart';
 import 'presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'presentation/bloc/classify/classify_bloc.dart';
 import 'presentation/bloc/history/history_cubit.dart';
+import 'presentation/bloc/nutrition/nutrition_cubit.dart';
 import 'presentation/bloc/statistics/statistics_cubit.dart';
 import 'presentation/bloc/profile/profile_cubit.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> initializeDependencies({bool clearExistingToken = false}) async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi locale Indonesia agar DateFormat('...', 'id_ID') bisa dipakai
+  await initializeDateFormatting('id_ID', null);
+
   await setupInjection();
 
   if (clearExistingToken) {
@@ -38,6 +44,7 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => getIt<DashboardCubit>()),
         BlocProvider(create: (_) => getIt<ClassifyBloc>()),
         BlocProvider(create: (_) => getIt<HistoryCubit>()),
+        BlocProvider(create: (_) => getIt<NutritionCubit>()),
         BlocProvider(create: (_) => getIt<StatisticsCubit>()),
         BlocProvider(create: (_) => getIt<ProfileCubit>()),
       ],
@@ -52,5 +59,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-

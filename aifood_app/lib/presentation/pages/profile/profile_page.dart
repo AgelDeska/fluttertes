@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // Ditambahkan untuk penanganan Logout
 import '../../bloc/profile/profile_cubit.dart';
 import '../../bloc/profile/profile_state.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -18,247 +20,339 @@ class _ProfilePageState extends State<ProfilePage> {
     context.read<ProfileCubit>().getProfile();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<ProfileCubit, ProfileState>(
-      listener: (context, state) {
-        if (state is ProfileError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
-          );
-        }
-      },
-      builder: (context, state) {
-        if (state is ProfileLoading || state is ProfileInitial) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (state is ProfileLoaded) {
-          final profile = state.profile;
-          final theme = Theme.of(context);
-          final name = profile['name'] as String? ?? 'User Name';
-          final email = profile['email'] as String? ?? '-';
-          final age = profile['age']?.toString() ?? '-';
-          final gender = profile['gender'] as String? ?? '-';
-          final weight = profile['weight'] != null ? '${profile['weight']} kg' : '-';
-          final height = profile['height'] != null ? '${profile['height']} cm' : '-';
-
-          final completedFields = [
-            profile['name'],
-            profile['email'],
-            profile['age'],
-            profile['gender'],
-            profile['weight'],
-            profile['height'],
-          ].where((value) => value != null && value.toString().isNotEmpty).length;
-          final progressValue = completedFields / 6;
-          final progressLabel = '${(progressValue * 100).round()}% Complete';
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        theme.colorScheme.primary,
-                        theme.colorScheme.primaryContainer,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Halo, $name', style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      Text('Profil dan progress nutrisi Anda', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70)),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          _ProfileRing(
-                            progress: progressValue,
-                            label: progressLabel,
-                            initials: name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                          ),
-                          const SizedBox(width: 20),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Profile Completion', style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70)),
-                                const SizedBox(height: 12),
-                                Text(progressLabel, style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 12),
-                                Text('Lengkapi data berat badan, tinggi, usia, dan jenis kelamin untuk hasil lebih akurat.', style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70, height: 1.4)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(child: _ProfileStatCard(label: 'Weight', value: weight, icon: Icons.monitor_weight)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _ProfileStatCard(label: 'Height', value: height, icon: Icons.height)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _ProfileStatCard(label: 'Age', value: age, icon: Icons.cake)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _ProfileStatCard(label: 'Gender', value: gender, icon: Icons.male)),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Card(
-                  margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.email),
-                        title: const Text('Email'),
-                        subtitle: Text(email),
-                      ),
-                      const Divider(height: 0),
-                      ListTile(
-                        leading: const Icon(Icons.person),
-                        title: const Text('Nama Lengkap'),
-                        subtitle: Text(name),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Card(
-                  margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
-                          child: Icon(Icons.edit, color: theme.colorScheme.primary),
-                        ),
-                        title: const Text('Edit Profile'),
-                        subtitle: const Text('Perbarui data pribadi dan nutrisi'),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-                        onTap: () {
-                          context.go('/edit-profile', extra: profile);
-                        },
-                      ),
-                      const Divider(height: 0),
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
-                          child: Icon(Icons.bar_chart, color: theme.colorScheme.primary),
-                        ),
-                        title: const Text('Lihat Dashboard'),
-                        subtitle: const Text('Cek ring progress nutrisi dan aktivitas'),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-                        onTap: () {
-                          context.go('/dashboard');
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return const Center(child: Text('Profile not available'));
-      },
-    );
-  }
-}
-
-class _ProfileRing extends StatelessWidget {
-  final double progress;
-  final String label;
-  final String initials;
-
-  const _ProfileRing({
-    required this.progress,
-    required this.label,
-    required this.initials,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SizedBox(
-      width: 110,
-      height: 110,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CircularProgressIndicator(
-            value: progress.clamp(0.0, 1.0),
-            strokeWidth: 10,
-            backgroundColor: theme.colorScheme.onPrimary.withOpacity(0.2),
-            color: Colors.white,
+  // Fungsi pembantu untuk menangani proses Logout secara aman
+  void _handleLogout(BuildContext context) async {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Keluar Akun', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('Apakah Anda yakin ingin keluar dari aplikasi AiFood?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w600)),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: Colors.white,
-                child: Text(initials, style: theme.textTheme.headlineSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 8),
-              Text(label, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70)),
-            ],
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              final prefs = await SharedPreferences.getInstance();
+              // Menghapus token sesi log masuk lokal
+              await prefs.remove('auth_token'); 
+              
+              if (context.mounted) {
+                // Mengembalikan pengguna ke halaman Log In secara mutlak
+                context.go('/login');
+              }
+            },
+            child: const Text('Keluar', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Profil Saya', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        centerTitle: true,
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: isDark ? Colors.white : AppColors.textPrimary,
+      ),
+      body: BlocConsumer<ProfileCubit, ProfileState>(
+        listener: (context, state) {
+          if (state is ProfileError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message), backgroundColor: Colors.red),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is ProfileLoading || state is ProfileInitial) {
+            return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+          }
+
+          if (state is ProfileLoaded) {
+            final profile = state.profile;
+            final name = profile['name'] as String? ?? 'Pengguna';
+            final email = profile['email'] as String? ?? '-';
+            final age = profile['age']?.toString() ?? '-';
+            final gender = profile['gender'] as String? ?? '-';
+            final weight = profile['weight'] != null ? '${profile['weight']} kg' : '-';
+            final height = profile['height'] != null ? '${profile['height']} cm' : '-';
+
+            final completedFields = [
+              profile['name'],
+              profile['email'],
+              profile['age'],
+              profile['gender'],
+              profile['weight'],
+              profile['height'],
+            ].where((value) => value != null && value.toString().isNotEmpty).length;
+            
+            final progressValue = completedFields / 6;
+
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Header Identitas Utama (Avatar Besar & Ring Progress Gabung)
+                  Center(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 100,
+                          height: 100,
+                          child: CircularProgressIndicator(
+                            value: progressValue.clamp(0.0, 1.0),
+                            strokeWidth: 5,
+                            backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        CircleAvatar(
+                          radius: 43,
+                          backgroundColor: isDark ? Colors.grey[900] : AppColors.primary.withAlpha(20),
+                          child: Text(
+                            name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: isDark ? Colors.white : AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    email,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w400),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // 2. Grid Indikator Parameter Tubuh Fisik (Lebih Compact & Elegan)
+                  Row(
+                    children: [
+                      Expanded(child: _ProfileStatTile(label: 'Berat Badan', value: weight, icon: Icons.monitor_weight_outlined, isDark: isDark)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _ProfileStatTile(label: 'Tinggi Badan', value: height, icon: Icons.height_rounded, isDark: isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: _ProfileStatTile(label: 'Usia', value: '$age Tahun', valueOverride: age == '-' ? '-' : null, icon: Icons.cake_outlined, isDark: isDark)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _ProfileStatTile(label: 'Gender', value: gender, icon: Icons.wc_rounded, isDark: isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Label Group Menu
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 10),
+                    child: Text(
+                      'PENGATURAN AKUN',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[500], letterSpacing: 0.8),
+                    ),
+                  ),
+
+                  // 3. Daftar Opsi Menu Utama
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.grey[900] : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
+                    ),
+                    child: Column(
+                      children: [
+                        _MenuActionRow(
+                          leadingIcon: Icons.person_outline_rounded,
+                          title: 'Ubah Data Profil',
+                          subtitle: 'Perbarui parameter tubuh dan target kalori',
+                          isDark: isDark,
+                          onTap: () {
+                            context.push('/profile/edit-profile', extra: profile);
+                          },
+                        ),
+                        _MenuActionRow(
+                          leadingIcon: Icons.shield_outlined,
+                          title: 'Keamanan Akun',
+                          subtitle: 'Kelola kata sandi dan proteksi data',
+                          isDark: isDark,
+                          onTap: () {
+                            // Tambahkan aksi menu jika diperlukan rute keamanan masa depan
+                          },
+                        ),
+                        _MenuActionRow(
+                          leadingIcon: Icons.help_outline_rounded,
+                          title: 'Pusat Bantuan',
+                          subtitle: 'Panduan penggunaan aplikasi pelacak gizi',
+                          isDark: isDark,
+                          isLast: true,
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 4. Tombol Logout Premium di bagian bawah luar Container menu
+                  Card(
+                    margin: EdgeInsets.zero,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: Colors.red.withAlpha(30)),
+                    ),
+                    color: Colors.red.withAlpha(10),
+                    child: ListTile(
+                      onTap: () => _handleLogout(context),
+                      leading: const Icon(Icons.logout_rounded, color: Colors.red),
+                      title: const Text(
+                        'Keluar dari Akun',
+                        style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.red),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          }
+
+          return const Center(child: Text('Data profil gagal dimuat'));
+        },
+      ),
+    );
+  }
 }
 
-class _ProfileStatCard extends StatelessWidget {
+// Widget Komponen Kotak Informasi Fisik (Stat Card) Profesional
+class _ProfileStatTile extends StatelessWidget {
   final String label;
   final String value;
+  final String? valueOverride;
   final IconData icon;
+  final bool isDark;
 
-  const _ProfileStatCard({
+  const _ProfileStatTile({
     required this.label,
     required this.value,
+    this.valueOverride,
     required this.icon,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: isDark ? Colors.grey[900] : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 12),
-          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600])),
-          const SizedBox(height: 8),
-          Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: isDark ? Colors.grey[850] : AppColors.primary.withAlpha(15),
+            child: Icon(icon, size: 18, color: AppColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  valueOverride ?? value,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+// Widget Baris Menu Aksi yang Elegan & Reusable
+class _MenuActionRow extends StatelessWidget {
+  final IconData leadingIcon;
+  final String title;
+  final String subtitle;
+  final bool isDark;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  const _MenuActionRow({
+    required this.leadingIcon,
+    required this.title,
+    required this.subtitle,
+    required this.isDark,
+    this.isLast = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ListTile(
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: Icon(leadingIcon, color: isDark ? Colors.grey[400] : AppColors.textSecondary, size: 22),
+          title: Text(
+            title,
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: isDark ? Colors.white : AppColors.textPrimary),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              subtitle,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ),
+          trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey[400]),
+        ),
+        if (!isLast)
+          Divider(
+            height: 1,
+            indent: 16,
+            endIndent: 16,
+            color: isDark ? Colors.grey[800] : Colors.grey[200],
+          ),
+      ],
     );
   }
 }

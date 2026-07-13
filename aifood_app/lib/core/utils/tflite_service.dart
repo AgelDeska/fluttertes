@@ -70,8 +70,10 @@ class TFLiteService {
 
   Future<void> unloadModel() async {
     try {
-      // TODO: Cleanup TFLite resources
-      debugPrint('Model unloaded');
+      _interpreter?.close();
+      _interpreter = null;
+      _labels = null;
+      debugPrint('TFLite model unloaded successfully');
     } catch (e) {
       debugPrint('Failed to unload model: $e');
     }

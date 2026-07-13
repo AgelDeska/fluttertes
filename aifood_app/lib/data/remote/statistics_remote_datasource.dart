@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import '../models/statistics_model.dart';
 
 Map<String, dynamic> _ensureMap(dynamic value) {
   if (value is Map<String, dynamic>) return value;
@@ -8,7 +7,7 @@ Map<String, dynamic> _ensureMap(dynamic value) {
 }
 
 abstract class StatisticsRemoteDataSourceInterface {
-  Future<StatisticsModel> getStatistics({String? period});
+  Future<Map<String, dynamic>> getStatistics({String? period});
 }
 
 class StatisticsRemoteDataSource implements StatisticsRemoteDataSourceInterface {
@@ -17,15 +16,15 @@ class StatisticsRemoteDataSource implements StatisticsRemoteDataSourceInterface 
   StatisticsRemoteDataSource(this._dio);
 
   @override
-  Future<StatisticsModel> getStatistics({String? period}) async {
+  Future<Map<String, dynamic>> getStatistics({String? period}) async {
     try {
       final params = <String, dynamic>{};
       if (period != null) {
-        params['period'] = period; // 'weekly', 'monthly'
+        params['period'] = period; // 'today', 'week', 'month'
       }
       final response = await _dio.get('/statistics', queryParameters: params);
       final responseData = _ensureMap(response.data);
-      return StatisticsModel.fromJson(_ensureMap(responseData['data']));
+      return _ensureMap(responseData['data']);
     } on DioException catch (e) {
       throw Exception('Failed to fetch statistics: ${e.message}');
     }

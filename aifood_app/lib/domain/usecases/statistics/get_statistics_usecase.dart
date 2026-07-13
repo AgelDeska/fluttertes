@@ -8,13 +8,6 @@ class GetStatisticsUseCase {
   GetStatisticsUseCase(this._repository);
 
   Future<Either<Failure, Map<String, dynamic>>> call({String? period}) async {
-    final _ = _repository;
-
-    // TODO: Implement statistics aggregation
-    return Right({
-      'averageCalories': 2000,
-      'totalCalories': 6000,
-      'period': period ?? 'weekly',
-    });
+    return await _repository.getStatistics(period: period);
   }
 }
